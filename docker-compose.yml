@@ -1,0 +1,58 @@
+services:
+  # Aplicação Laravel
+  php:
+    container_name: laravel_php
+    build:
+        context: .
+        dockerfile: Dockerfile
+    restart: unless-stopped
+    working_dir: /var/www/
+    volumes:
+        - ./:/var/www
+    networks:
+        - laravel
+  # Nginx
+  nginx:
+    container_name: laravel_nginx
+    image: nginx:alpine
+    restart: unless-stopped
+    ports:
+        - "${APP_PORT:-8080}:80"
+    volumes:
+        - ./:/var/www
+        - ./docker/nginx/:/etc/nginx/conf.d/
+    networks:
+        - laravel
+
+  # MariaDB
+  db:
+    image: mariadb:10.11
+    container_name: laravel_mariadb
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: ${DB_DATABASE:-laravel}
+      MARIADB_ROOT_PASSWORD: ${DB_PASSWORD:-root_password}
+      MARIADB_USER: ${DB_USERNAME:-laravel_user}
+      MARIADB_PASSWORD: ${DB_PASSWORD:-laravel_password}
+    volumes:
+      - mariadb_data:/var/lib/mysql
+    ports:
+      - "3306:3306"
+    networks:
+      - laravel
+  
+  redis:
+    container_name: laravel_redis
+    image: redis:latest
+    volumes:
+      - redis_data:/data
+    networks:
+      - laravel
+
+networks:
+  laravel:
+    driver: bridge
+
+volumes:
+  mariadb_data:
+  redis_data:
