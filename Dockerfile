@@ -1,3 +1,6 @@
+# Multi-stage build para Node.js
+FROM node:lts AS nodejs
+
 FROM php:8.3-fpm
 
 ARG user=laravel
@@ -12,11 +15,17 @@ RUN apt-get update && apt-get install -y \
     zip \
     unzip
 
+RUN docker-php-ext-install pdo pdo_mysql
 RUN apt-get clean && rm -rf /var/lib/apt/lists/*
 
-RUN docker-php-ext-install pdo_mysql mbstring exif pcntl bcmath gd sockets
-
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
+
+## Install node
+
+COPY --from=nodejs /usr/local/bin/node /usr/local/bin/node
+COPY --from=nodejs /usr/local/lib/node_modules /usr/local/lib/node_modules
+RUN ln -s /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm
+
 
 RUN useradd -G www-data,root -u $uid -d /home/$user $user
 RUN mkdir -p /home/$user/.composer && \
@@ -31,3 +40,4 @@ WORKDIR /var/www
 COPY docker/php/custom.ini /usr/local/etc/php/conf.d/custom.ini
 
 USER $user
+
