@@ -1,0 +1,25 @@
+FROM node:latest AS nodejs
+
+FROM php:latest
+
+# Instalar unzip
+RUN apt update && apt install -y unzip
+
+# Instalar Composer de outra forma, mas com o mesmo resultado
+RUN curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
+
+# Configurar as variáveis de ambiente
+ENV HOME="/root"
+ENV PATH="/root/.composer/vendor/bin:${PATH}:/root/.bun/bin"
+
+## Install node
+
+COPY --from=nodejs /usr/local/bin/node /usr/local/bin/node
+COPY --from=nodejs /usr/local/lib/node_modules /usr/local/lib/node_modules
+RUN ln -s /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm
+
+# Instalar o Laravel Installer
+RUN composer global require laravel/installer
+
+# Instalar a extensão pcntl
+RUN docker-php-ext-install pcntl
